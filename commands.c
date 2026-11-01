@@ -281,11 +281,9 @@ int list_files(connection conn, struct addrinfo *res){
             int bytes_read;
             while (sscanf(ptr, "%s %n", filename, &bytes_read) == 1) {
                 count++;
-                printf("%d %s\n", count, filename);
+                printf("%d. %s\n", count, filename);
                 ptr += bytes_read;
             }
-
-            printf("-----------------------------\n");
         }
     } else {
         printf("unexpected server response\n");
@@ -351,7 +349,7 @@ int read_list_versions(int tcp_fd) {
                 
                 if (strcmp(peer.availability, "AVL") == 0 || strcmp(peer.availability, "NAV") == 0) {
                     count++;
-                    printf("%d.-----------------------------\n", count);
+                    printf("%d.\n", count);
                     printf("Peer UID: %s\n", peer.uid);
                     printf("File Size: %ld bytes\n", peer.fsize);
                     printf("Label: %s\n", peer.label);
@@ -376,7 +374,6 @@ int read_list_versions(int tcp_fd) {
                 }
             }
         }
-        printf("-----------------------------\n");
 
     } else if (strcmp(status, "NOK") == 0){
         printf("no peer available for such resource\n"); 

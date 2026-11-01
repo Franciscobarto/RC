@@ -23,16 +23,24 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
             break;
         }
 
+
         args = sscanf(buffer, "%s %s %s %2s", command, arg1, arg2, extra);
+
+        if (strcmp(command, "exit") == 0 && args == 1) {
+            if(is_logged_in){
+                printf("---------------------------------\n");
+                printf("need to logout first\n");
+                printf("---------------------------------\n");
+                printf("\n");
+                continue;
+            } else break;
+
+        }
+        
+        printf("---------------------------------\n");
 
         if (strcmp(command, "login") == 0 && args == 3) {
             handle_login(conn, res, peerport, arg1, arg2, &logged_user, &is_logged_in);
-
-        } else if (strcmp(command, "exit") == 0 && args == 1) {
-            if(is_logged_in){
-                printf("need to logout first\n");
-                continue;
-            } break;
 
         } else if (strcmp(command, "logout") == 0 && args == 1) {
             handle_logout(conn, res, logged_user, &is_logged_in);
@@ -53,8 +61,9 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
             list_versions(ip, port, arg1);
 
         } else {
-            printf("Invalid command or arguments\n");
+            printf("invalid command or arguments\n");
         }
+        printf("---------------------------------\n");
         printf("\n");
     }
 }
