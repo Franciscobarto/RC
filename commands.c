@@ -39,7 +39,7 @@ int handle_login(connection conn, struct addrinfo *res, int peerport, const char
 
     char response[4];
 
-    if (sscanf(buffer, "%*s %s", response) == 1){
+    if (sscanf(buffer, "RLI %s", response) == 1){
         if (strcmp(response, "OK") == 0) {
             *is_logged_in = 1;
             printf("successful login\n");
@@ -191,7 +191,7 @@ int publish_resource(connection conn, struct addrinfo *res, user logged_user, in
             printf("unknown user\n");
         } else if(strcmp(response, "WRP") == 0){
             printf("wrong password\n");
-        } else if(strcmp(response, "NOK") == 0){               //basta colocar wrong password? nao sei
+        } else if(strcmp(response, "NOK") == 0){               
             printf("unsuccessful publish\n");
         }
     } else {
@@ -238,7 +238,7 @@ int remove_resource(connection conn, struct addrinfo *res, user logged_user, int
         } else if(strcmp(response, "WRP") == 0){
             printf("wrong password\n");
         } else if(strcmp(response, "NOK") == 0){                                
-            printf("resource not found\n");                      //no enunciado diz que essa é a mensagem mas devia ser tipo "nao foi publicado por este user" de acordo com outra parte do enunciado
+            printf("resource not found\n");                     
         }
     } else {
         printf("unexpected server response\n");
@@ -302,10 +302,10 @@ int list_versions(const char *ip, const char *port, const char *filename) {
     snprintf(message, sizeof(message), "VRS %s\n", filename);
     write(tcp_fd, message, strlen(message));
 
-    read_list_versions(tcp_fd);
+    if(read_list_versions(tcp_fd) == 1) printf("error\n");
 
+    close(tcp_fd);
     return 0;
-
 }
 
 int read_list_versions(int tcp_fd) {
@@ -314,7 +314,7 @@ int read_list_versions(int tcp_fd) {
     int n;
 
     n = read(tcp_fd, buffer, 7);
-    if (n == -1) return 1; //maybe por um signal idk
+    if (n == -1) return 1; 
     buffer[n] = '\0';
 
     char status[4];
@@ -328,11 +328,12 @@ int read_list_versions(int tcp_fd) {
         printf("List of peers available:\n");
         PeerInfo peer;
         int count = 0;
-        int buf_idx = 0; // reset buffer for peer data parsing
+        int buf_idx = 0; 
 
         while (1) {
             n = read(tcp_fd, &c, 1);
             if (n == -1) return 1;
+
             if (n == 0 || c == '\n') {
                 break;
             }
@@ -343,35 +344,36 @@ int read_list_versions(int tcp_fd) {
             }
 
             int chars_read = 0;
-            if (sscanf(buffer, "%s %ld %s %s %s%n", 
-                       peer.uid, &peer.fsize, peer.label, 
-                       peer.pub_time, peer.availability, &chars_read) == 5) {
+            if (sscanf(buffer, "%s %ld %s %s %s%n", peer.uid, &peer.fsize, peer.label, 
+                    peer.pub_time, peer.availability, &chars_read) == 5 && strlen(peer.availability) == 3) {
                 
-                if (strcmp(peer.availability, "AVL") == 0 || strcmp(peer.availability, "NAV") == 0) {
-                    count++;
-                    printf("%d.\n", count);
-                    printf("Peer UID: %s\n", peer.uid);
-                    printf("File Size: %ld bytes\n", peer.fsize);
-                    printf("Label: %s\n", peer.label);
+                if(count != 0) printf("\n");
+                count++;
+                printf("%d.\n", count);
+                printf("Peer UID: %s\n", peer.uid);
+                printf("File Size: %ld bytes\n", peer.fsize);
+                printf("Label: %s\n", peer.label);
                     
-                    int year, month, day, hour, min, sec;
-                    sscanf(peer.pub_time, "%4d%2d%2d-%2d%2d%2d", &year, &month, &day, &hour, &min, &sec);
-                    printf("Publication Time: %04d-%02d-%02d %02d:%02d:%02d\n", year, month, day, hour, min, sec);
+                int year, month, day, hour, min, sec;
+                sscanf(peer.pub_time, "%4d%2d%2d-%2d%2d%2d", &year, &month, &day, &hour, &min, &sec);
+                printf("Publication Time: %04d-%02d-%02d %02d:%02d:%02d\n", year, month, day, hour, min, sec);
                     
-                    if (strcmp(peer.availability, "AVL") == 0) {
-                        printf("Availability: Available\n");
-                    } else {
-                        printf("Availability: Not Available\n");
-                    }
-                    int remaining = buf_idx - chars_read;
-                    if (remaining > 0) {
-                        memmove(buffer, buffer + chars_read, remaining);
-                        buf_idx = remaining;
-                    } else {
-                        buf_idx = 0;
-                    }
-                    buffer[buf_idx] = '\0';
+                if (strcmp(peer.availability, "AVL") == 0) {
+                    printf("Availability: Available\n");
+                } else {
+                    printf("Availability: Not Available\n");
                 }
+                buf_idx = 0;
+                /*
+                int remaining = buf_idx - chars_read;
+                if (remaining > 0) {
+                    memmove(buffer, buffer + chars_read, remaining);
+                    buf_idx = remaining;
+                } else {
+                    buf_idx = 0;
+                }
+                */
+                buffer[buf_idx] = '\0';
             }
         }
 

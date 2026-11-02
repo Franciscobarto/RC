@@ -31,39 +31,40 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
                 printf("---------------------------------\n");
                 printf("need to logout first\n");
                 printf("---------------------------------\n");
-                printf("\n");
                 continue;
             } else break;
 
         }
-        
         printf("---------------------------------\n");
 
-        if (strcmp(command, "login") == 0 && args == 3) {
-            handle_login(conn, res, peerport, arg1, arg2, &logged_user, &is_logged_in);
+        if(args != 4){
+            if (strcmp(command, "login") == 0 && args == 3) {
+                handle_login(conn, res, peerport, arg1, arg2, &logged_user, &is_logged_in);
 
-        } else if (strcmp(command, "logout") == 0 && args == 1) {
-            handle_logout(conn, res, logged_user, &is_logged_in);
+            } else if (strcmp(command, "logout") == 0 && args == 1) {
+                handle_logout(conn, res, logged_user, &is_logged_in);
 
-        } else if (strcmp(command, "unregister") == 0 && args == 1) {
-            handle_unregister(conn, res, logged_user, &is_logged_in);
+            } else if (strcmp(command, "unregister") == 0 && args == 1) {
+                handle_unregister(conn, res, logged_user, &is_logged_in);
 
-        } else if (strcmp(command, "publish") == 0 && args == 3) {
-            publish_resource(conn, res, logged_user, &is_logged_in, arg1, arg2);
+            } else if (strcmp(command, "publish") == 0 && args == 3) {
+                publish_resource(conn, res, logged_user, &is_logged_in, arg1, arg2);
 
-        } else if (strcmp(command, "remove") == 0 && args == 2) {
-            remove_resource(conn, res, logged_user, &is_logged_in, arg1);
+            } else if (strcmp(command, "remove") == 0 && args == 2) {
+                remove_resource(conn, res, logged_user, &is_logged_in, arg1);
 
-        } else if (strcmp(command, "list") == 0 && args == 1) {
-            list_files(conn, res);
+            } else if (strcmp(command, "list") == 0 && args == 1) {
+                list_files(conn, res);
 
-        } else if (strcmp(command, "versions") == 0 && args == 2) {
-            list_versions(ip, port, arg1);
+            } else if (strcmp(command, "versions") == 0 && args == 2) {
+                list_versions(ip, port, arg1);
+            } else {
+                printf("invalid command or arguments\n");  
+            }
 
         } else {
             printf("invalid command or arguments\n");
         }
         printf("---------------------------------\n");
-        printf("\n");
     }
 }
