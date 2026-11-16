@@ -364,15 +364,6 @@ int read_list_versions(int tcp_fd) {
                     printf("Availability: Not Available\n");
                 }
                 buf_idx = 0;
-                /*
-                int remaining = buf_idx - chars_read;
-                if (remaining > 0) {
-                    memmove(buffer, buffer + chars_read, remaining);
-                    buf_idx = remaining;
-                } else {
-                    buf_idx = 0;
-                }
-                */
                 buffer[buf_idx] = '\0';
             }
         }

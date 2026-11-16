@@ -55,12 +55,15 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
             } else if (strcmp(command, "list") == 0 && args == 1) {
                 list_files(conn, res);
 
-        } else if (strcmp(command, "versions") == 0 && args == 2) {
-            list_versions(ip, port, arg1);
+            } else if (strcmp(command, "versions") == 0 && args == 2) {
+                list_versions(ip, port, arg1);
 
-        } else if (strcmp(command, "get") == 0 && args == 2) {
-            get_file(conn, res, arg1);
+            } else if (strcmp(command, "get") == 0 && args == 2) {
+                get_file(conn, res, arg1);
             
+            } else {
+                printf("invalid command or arguments\n");
+            }
         } else {
             printf("invalid command or arguments\n");
         }
