@@ -386,3 +386,47 @@ int read_list_versions(int tcp_fd) {
 
     return 0;
 }
+
+int find_file(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port) {
+    char buffer[MAX_BUFFER];
+    ssize_t n;
+
+    snprintf(buffer, sizeof(buffer), "WHR %s %s\n", filename, user_uid);
+    if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+
+    conn.addrlen = sizeof(conn.addr);
+    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    if (n == -1) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            printf("timeout waiting for server response\n");
+            return 1;
+        } else {
+            exit(1);
+        }
+    }
+    buffer[n] = '\0';
+
+    char response[4];
+    char ip[16];
+    char port[16];
+    n = sscanf(buffer, "RWH %s %s %s", response, ip, port);
+    if (n == 3 && strcmp(response, "OK") == 0){
+        strcpy(user_ip, ip);
+        strcpy(user_port, port);
+        return 0;
+    } 
+    return 1;
+}
+
+int get_file(connection conn, struct addrinfo *res, const char *filename) {
+    //char buffer[MAX_BUFFER];
+    //ssize_t n;
+    char user_uid[7];
+    strcpy(user_uid, "114912"); 
+    char user_ip[16];
+    char user_port[16];
+    find_file(conn, res, filename, user_uid, user_ip, user_port);
+
+
+    return 0;
+}

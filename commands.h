@@ -12,6 +12,7 @@ int remove_resource(connection conn, struct addrinfo *res, user logged_user, int
 int list_files(connection conn, struct addrinfo *res);
 int list_versions(const char *ip, const char *port, const char *filename);
 int read_list_versions(int tcp_fd);
+int get_file(connection conn, struct addrinfo *res, const char *filename);
 
 
 #endif
