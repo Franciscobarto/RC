@@ -378,9 +378,11 @@ int read_list_versions(int tcp_fd) {
     return 0;
 }
 
-int find_file(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port) {
+int where_command(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port) {
     char buffer[MAX_BUFFER];
     ssize_t n;
+
+    if(!verify_filename(filename) && !verify_uid(user_uid)) return 1;
 
     snprintf(buffer, sizeof(buffer), "WHR %s %s\n", filename, user_uid);
     if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
@@ -404,20 +406,99 @@ int find_file(connection conn, struct addrinfo *res, const char *filename, const
     if (n == 3 && strcmp(response, "OK") == 0){
         strcpy(user_ip, ip);
         strcpy(user_port, port);
+        printf("peer found: %s:%s\n", user_ip, user_port);
+        printf("file found, you can now download it\n");
         return 0;
-    } 
+    } else if (n == 1 && strcmp(response, "NOK") == 0){
+        printf("file unavailable or user not available\n");
+        return 1;
+    }
+    printf("unexpected server response\n");
     return 1;
 }
 
-int get_file(connection conn, struct addrinfo *res, const char *filename) {
-    //char buffer[MAX_BUFFER];
-    //ssize_t n;
-    char user_uid[7];
-    strcpy(user_uid, "114912");   
-    char user_ip[16];
-    char user_port[16];
-    find_file(conn, res, filename, user_uid, user_ip, user_port);
+int get_file(const char *filename, char *user_ip, char *user_port) {
+    char message[MAX_BUFFER];
+    char buffer[MAX_BUFFER];
+    char c;
+    int n, tcp_fd;
 
+    if(!verify_filename(filename) || !verify_ip(user_ip) || !verify_port(atoi(user_port))) return 1;
 
-    return 0;
+    if ((tcp_fd = server_connect_TCP(user_ip, user_port)) == -1) {
+        printf("error connecting to peer\n");
+        return 1;
+    }
+
+    printf("connected to peer %s:%s\n", user_ip, user_port);
+
+    snprintf(message, sizeof(message), "GET %s\n", filename);
+    write(tcp_fd, message, strlen(message));
+
+    n = read(tcp_fd, buffer, 7);
+    if (n == -1) return 1; 
+    buffer[n] = '\0';
+
+    char status[4];
+
+    if(sscanf(buffer, "RGT %s", status) != 1){
+        printf("unexpected server response\n");
+        return 1;
+    }
+
+    char *ptr = buffer + 7;
+
+    if (strcmp(status, "OK") == 0) {
+        int buf_idx = 0; 
+
+        while (1) {
+            n = read(tcp_fd, &c, 1);
+            if (n == -1) return 1;
+
+            if (c == ' ') {
+                break;
+            }
+
+            if (buf_idx < MAX_BUFFER - 1) {
+                ptr[buf_idx++] = c;
+                ptr[buf_idx] = '\0';
+            }
+        }
+
+        int fsize;
+        int count = 0;
+        buf_idx = 0;
+
+        sscanf(ptr, "%d", &fsize);
+
+        printf("file size: %d bytes\n", fsize);
+
+        FILE *file = fopen(filename, "wb");
+
+        if (file == NULL) {
+            printf("error opening file for writing\n");
+            close(tcp_fd);
+            return 1;
+        }
+
+        while (count < fsize) {
+            n = read(tcp_fd, &c, 1);
+            if (n == -1) return 1;
+            fwrite(&c, 1, 1, file);
+            count++;
+        }
+
+        fclose(file);
+        printf("file downloaded successfully\n");
+        close(tcp_fd);
+        return 0;
+
+    } else if (strcmp(status, "NOK") == 0) {
+        printf("file not found on the peer\n");
+    } else {
+        printf("unexpected server response\n");
+    }
+
+    close(tcp_fd);
+    return 1;
 }

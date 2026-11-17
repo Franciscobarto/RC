@@ -11,6 +11,8 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
     user logged_user;
     char extra[2];
     char buffer[MAX_BUFFER];
+    char user_ip[16];
+    char user_port[16];
     char arg1[MAX_BUFFER];
     char arg2[MAX_BUFFER];
     int args;
@@ -70,8 +72,11 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
                 } else if (strcmp(command, "versions") == 0 && args == 2) {
                     list_versions(ip, port, arg1);
 
+                } else if (strcmp(command, "where") == 0 && args == 3) {
+                    where_command(conn, res, arg1, arg2, user_ip, user_port);
+
                 } else if (strcmp(command, "get") == 0 && args == 2) {
-                    get_file(conn, res, arg1);
+                    get_file(arg1, user_ip, user_port);
             
                 } else {
                     printf("invalid command or arguments\n");
@@ -81,6 +86,23 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
             }
             printf("---------------------------------\n");
         }
-        if(FD_ISSET(tcp_fd, &readfd)){}
+        if(FD_ISSET(tcp_fd, &readfd)){
+            ssize_t n = read(tcp_fd, buffer, sizeof(buffer) - 1);
+            if (n <= 0) {
+                if (n == 0) {
+                    printf("Server closed the connection\n");
+                } else {
+                    perror("read");
+                }
+                break;
+            }
+            buffer[n] = '\0';
+            printf("Received from server: %s\n", buffer);
+            snprintf(buffer, sizeof(buffer), "ACK\n");
+            if (write(tcp_fd, buffer, strlen(buffer)) == -1) {
+                perror("write");
+                break;
+            } 
+        }
     }
 }
