@@ -4,6 +4,6 @@
 #include "estruturas.h" 
 #include <netdb.h>
 
-void read_command(connection conn, struct addrinfo *res, int peerport, const char *ip, const char *port);
+void read_command(connection conn, struct addrinfo *res, int peerport, const char *ip, const char *port, int tcp_fd);
 
 #endif

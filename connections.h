@@ -7,5 +7,6 @@
 
 int server_connect_TCP(const char *ip, const char *port);
 int server_connect_UDP(connection *conn, struct addrinfo **res, const char *ip, const char *port);
+int peer_server_TCP(int peer_port);
 
 #endif 

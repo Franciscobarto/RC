@@ -413,7 +413,7 @@ int get_file(connection conn, struct addrinfo *res, const char *filename) {
     //char buffer[MAX_BUFFER];
     //ssize_t n;
     char user_uid[7];
-    strcpy(user_uid, "114912"); 
+    strcpy(user_uid, "114912");   
     char user_ip[16];
     char user_port[16];
     find_file(conn, res, filename, user_uid, user_ip, user_port);

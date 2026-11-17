@@ -66,13 +66,14 @@ int main(int argc, char *argv[]){
     if (get_flags(argc, argv, &peerport, ip, port) != 0){
         return 1;
     }
+    int tcp_fd = peer_server_TCP(peerport);
 
     connection conn;
     struct addrinfo *res;
 
     server_connect_UDP(&conn, &res, ip, port);
 
-    read_command(conn, res, peerport, ip, port);
+    read_command(conn, res, peerport, ip, port, tcp_fd);
     
     freeaddrinfo(res);
     close(conn.fd);
