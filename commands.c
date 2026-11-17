@@ -401,12 +401,12 @@ int where_command(connection conn, struct addrinfo *res, const char *filename, c
 
     char response[4];
     char ip[16];
-    char port[16];
+    char port[6];
     n = sscanf(buffer, "RWH %s %s %s", response, ip, port);
+    printf("ip: %s, port: %s\n", ip, port);
     if (n == 3 && strcmp(response, "OK") == 0){
         strcpy(user_ip, ip);
         strcpy(user_port, port);
-        printf("peer found: %s:%s\n", user_ip, user_port);
         printf("file found, you can now download it\n");
         return 0;
     } else if (n == 1 && strcmp(response, "NOK") == 0){
@@ -423,7 +423,7 @@ int get_file(const char *filename, char *user_ip, char *user_port) {
     char c;
     int n, tcp_fd;
 
-    if(!verify_filename(filename) || !verify_ip(user_ip) || !verify_port(atoi(user_port))) return 1;
+    if(!verify_filename(filename) || !verify_port(atoi(user_port))) return 1;
 
     if ((tcp_fd = server_connect_TCP(user_ip, user_port)) == -1) {
         printf("error connecting to peer\n");
@@ -501,4 +501,77 @@ int get_file(const char *filename, char *user_ip, char *user_port) {
 
     close(tcp_fd);
     return 1;
+}
+
+
+ssize_t write_all(int fd, const void *buf, size_t count) {
+    size_t total = 0;
+    const char *ptr = (const char *)buf;
+    while (total < count) {
+        ssize_t n = write(fd, ptr + total, count - total);
+        if (n <= 0) {
+            if (n < 0 && errno == EINTR) continue;
+            return -1;
+        }
+        total += (size_t)n;
+    }
+    return (ssize_t)total;
+}
+
+void handle_peer_get(int client_fd) {
+    char req[128];
+    size_t idx = 0;
+    char ch;
+
+    while (idx < sizeof(req) - 1) {
+        ssize_t n = read(client_fd, &ch, 1);
+        if (n <= 0) return; 
+        req[idx++] = ch;
+        if (ch == '\n') break;
+    }
+    req[idx] = '\0';
+
+    // Validate exact syntax: "GET <filename>\n" with no extra tokens
+    char cmd[16], filename[32], extra[4];
+    int parsed = sscanf(req, "%15s %31s %3s", cmd, filename, extra);
+
+    if (req[idx - 1] != '\n' || parsed != 2 || strcmp(cmd, "GET") != 0 || !verify_filename(filename)) {
+        write_all(client_fd, "RGT ERR\n", 8);
+        return;
+    }
+
+    // Check if file exists and check size (max 10,000,000 bytes)
+    struct stat st;
+    if (stat(filename, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size > 10000000) {
+        write_all(client_fd, "RGT NOK\n", 8);
+        return;
+    }
+
+    FILE *fp = fopen(filename, "rb");
+    if (!fp) {
+        write_all(client_fd, "RGT NOK\n", 8);
+        return;
+    }
+
+    // Send header: "RGT OK <Fsize> "
+    char header[64];
+    int header_len = snprintf(header, sizeof(header), "RGT OK %ld ", (long)st.st_size);
+    if (write_all(client_fd, header, (size_t)header_len) < 0) {
+        fclose(fp);
+        return;
+    }
+
+    // Stream binary file data (<Fdata>)
+    char file_buf[4096];
+    size_t bytes_read;
+    while ((bytes_read = fread(file_buf, 1, sizeof(file_buf), fp)) > 0) {
+        if (write_all(client_fd, file_buf, bytes_read) < 0) {
+            fclose(fp);
+            return;
+        }
+    }
+    fclose(fp);
+
+    // Trailing newline required by protocol: "RGT status [Fsize Fdata]\n"
+    write_all(client_fd, "\n", 1);
 }

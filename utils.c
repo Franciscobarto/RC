@@ -1,15 +1,5 @@
 #include "utils.h"
 
-//epah rever isto
-int verify_ip (const char *ip) {
-    struct sockaddr_in sa;
-    int result = inet_pton(AF_INET, ip, &(sa.sin_addr));
-    if (result != 1) {
-        printf("invalid ip\n");
-        return 0;
-    }
-    return 1;
-}
 
 int verify_port(int port) {
     if (port < 1 || port > 65535) {

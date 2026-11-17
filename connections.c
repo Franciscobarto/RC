@@ -45,6 +45,7 @@ int server_connect_TCP(const char *ip, const char *port){
         freeaddrinfo(res);
         return -1;
     }
+    
     freeaddrinfo(res);
     return fd;
 }

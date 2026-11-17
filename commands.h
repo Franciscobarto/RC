@@ -14,6 +14,6 @@ int list_versions(const char *ip, const char *port, const char *filename);
 int read_list_versions(int tcp_fd);
 int where_command(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port);
 int get_file(const char *filename, char *user_ip, char *user_port);
-
+void handle_peer_get(int client_fd);
 
 #endif
