@@ -1,9 +1,11 @@
 #include "parser.h"
 #include "commands.h"   
+#include "utils.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+
 
 
 void read_command(connection conn, struct addrinfo *res, int peerport, const char *ip, const char *port,int tcp_fd){
@@ -77,7 +79,7 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
                     printf("peer found: %s:%s\n", user_ip, user_port);
 
                 } else if (strcmp(command, "get") == 0 && args == 2) {
-                    get_file(arg1, "127.0.0.1", user_port);
+                    get_file(arg1, user_ip, user_port);
             
                 } else {
                     printf("invalid command or arguments\n");
@@ -89,15 +91,8 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
         }
 
         if(FD_ISSET(tcp_fd, &readfd)){
-            struct sockaddr_in client_addr;
-            socklen_t addrlen = sizeof(client_addr);
-            int client_fd = accept(tcp_fd, (struct sockaddr *)&client_addr, &addrlen);
-            if (client_fd == -1) {
-                perror("accept failed");
-                continue;
-            }
-            handle_peer_get(client_fd);
-            close(client_fd);
+            handle_peer_request(tcp_fd);
+            printf("\n---------------------------------\n");
         } 
     }
 }

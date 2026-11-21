@@ -84,3 +84,14 @@ int verify_label(const char *label){
     }
     return 1;
 }
+
+int write_all(int fd, const void *buf, size_t len) {
+    const char *ptr = (const char *)buf;
+    size_t total = 0;
+    while (total < len) {
+        ssize_t n = write(fd, ptr + total, len - total);
+        if (n <= 0) return -1;
+        total += n;
+    }
+    return 0;
+}
