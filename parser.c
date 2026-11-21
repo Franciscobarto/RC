@@ -13,7 +13,7 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
     user logged_user;
     char extra[2];
     char buffer[MAX_BUFFER];
-    char user_ip[16];
+    char user_ip[16] = "";
     char user_port[16];
     char arg1[MAX_BUFFER];
     char arg2[MAX_BUFFER];
@@ -76,7 +76,8 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
                     list_versions(ip, port, arg1);
 
                 } else if (strcmp(command, "where") == 0 && args == 3) {
-                    where_command(conn, res, arg1, arg2, user_ip, user_port);
+                    user_ip[0] = '\0';
+                    where_command(conn, res, arg1, arg2, user_ip, user_port, logged_user, is_logged_in);
 
                 } else if (strcmp(command, "get") == 0 && args == 2) {
                     get_file(arg1, user_ip, user_port);

@@ -378,11 +378,16 @@ int read_list_versions(int tcp_fd) {
     return 0;
 }
 
-int where_command(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port) {
+int where_command(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port,user logged_user, int is_logged_in) {
     char buffer[MAX_BUFFER];
     ssize_t n;
 
     if(!verify_filename(filename) && !verify_uid(user_uid)) return 1;
+
+    if (is_logged_in && strcmp(user_uid, logged_user.uid) == 0) {
+        printf("cannot download a file from yourself\n");
+        return 1;
+    }
 
     snprintf(buffer, sizeof(buffer), "WHR %s %s\n", filename, user_uid);
     if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
@@ -466,6 +471,11 @@ int get_file(const char *filename, char *user_ip, char *user_port) {
     char buffer[MAX_BUFFER];
     int tcp_fd;
     int n;
+
+    if(*user_ip == '\0') {
+        printf("run the command 'where' first\n");
+        return 1;
+    }
 
     if(!verify_filename(filename) || !verify_port(atoi(user_port))) return 1;
 
