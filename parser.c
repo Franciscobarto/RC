@@ -23,13 +23,14 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
     fd_set readfd;
     int max_fd = tcp_fd;
 
+    printf("command: ");
+    fflush(stdout);
+
     while(keep_running){
 
         FD_ZERO(&readfd);
         FD_SET(STDIN_FILENO, &readfd);
         FD_SET(tcp_fd, &readfd);
-        printf("command: ");
-        fflush(stdout);
 
         if(select(max_fd + 1, &readfd, NULL, NULL, NULL) < 0){  //ultimo argumento pode ser timeout
             if(!keep_running) break;
@@ -76,7 +77,6 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
 
                 } else if (strcmp(command, "where") == 0 && args == 3) {
                     where_command(conn, res, arg1, arg2, user_ip, user_port);
-                    printf("peer found: %s:%s\n", user_ip, user_port);
 
                 } else if (strcmp(command, "get") == 0 && args == 2) {
                     get_file(arg1, user_ip, user_port);
@@ -88,11 +88,12 @@ void read_command(connection conn, struct addrinfo *res, int peerport, const cha
                 printf("invalid command or arguments\n");
             }
             printf("---------------------------------\n");
+            printf("command: ");
+            fflush(stdout);
         }
 
         if(FD_ISSET(tcp_fd, &readfd)){
             handle_peer_request(tcp_fd);
-            printf("\n---------------------------------\n");
         } 
     }
 }

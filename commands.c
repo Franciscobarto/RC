@@ -403,7 +403,6 @@ int where_command(connection conn, struct addrinfo *res, const char *filename, c
     char ip[16];
     char port[6];
     n = sscanf(buffer, "RWH %s %s %s", response, ip, port);
-    printf("ip: %s, port: %s\n", ip, port);
     if (n == 3 && strcmp(response, "OK") == 0){
         strcpy(user_ip, ip);
         strcpy(user_port, port);
@@ -474,8 +473,6 @@ int get_file(const char *filename, char *user_ip, char *user_port) {
         printf("error connecting to peer\n");
         return 1;
     }
-
-    printf("connected to peer %s:%s\n", user_ip, user_port);
 
     snprintf(message, sizeof(message), "GET %s\n", filename);
     if(write(tcp_fd, message, strlen(message)) == -1){
