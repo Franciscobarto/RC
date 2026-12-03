@@ -7,8 +7,9 @@
 #include <stdio.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <stdlib.h>
 
-int verify_port(int port);
+int verify_port(const char *port);
 int verify_uid(const char *UID);
 int verify_password(const char *password) ;
 int verify_filename(const char *filename);

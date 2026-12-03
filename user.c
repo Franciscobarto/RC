@@ -18,23 +18,26 @@ void sigint_handler(int sig){
     keep_running = 0;
 }
 
-int get_flags(int argc,char *argv[], int *peerport, char *ip, char *port){
+int get_flags(int argc,char *argv[], char *peerport, char *ip, char *port){
     int opt;
-
     while ((opt = getopt(argc, argv, "m:n:p:")) != -1) {
         switch (opt) {
             case 'm':
-                *peerport = atoi(optarg);
+                if (!verify_port(optarg)) {
+                    printf("invalid peerport.\n");
+                    return 1;
+                }
+                strcpy(peerport, optarg);
                 break;
             case 'n':
                 strcpy(ip, optarg);
                 break;
             case 'p':
-                strcpy(port, optarg);
-                if (!verify_port(atoi(port))) {
+                if (!verify_port(optarg)) {
                     printf("invalid dsport.\n");
                     return 1;
                 }
+                strcpy(port, optarg);
                 break;
             default:
                 printf("invalid arguments\n");
@@ -42,10 +45,11 @@ int get_flags(int argc,char *argv[], int *peerport, char *ip, char *port){
         }
     }
 
-    if (!verify_port(*peerport)) {
-        printf("invalid peerport.\n");
+    if (strcmp(peerport, "0") == 0) {
+        printf("peerport is required\n");
         return 1;
     }
+
     return 0;
 }
 
@@ -56,16 +60,14 @@ int main(int argc, char *argv[]){
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = 0;
     sigaction(SIGINT, &sa, NULL);
-
     signal(SIGPIPE, SIG_IGN);
 
-    int peerport = 0;
+    char peerport[6] = "0";
     char ip[MAX_IP] = DSIP; 
     char port[6] = DSPORT;
     
-    if (get_flags(argc, argv, &peerport, ip, port) != 0){
-        return 1;
-    }
+    if (get_flags(argc, argv, peerport, ip, port) != 0) return 1;
+
     int tcp_fd = peer_server_TCP(peerport);
 
     connection conn;

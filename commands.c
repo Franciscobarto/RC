@@ -10,7 +10,7 @@
 
 int server_connect_TCP(const char *ip, const char *port);
 
-int handle_login(connection conn, struct addrinfo *res, int peerport, const char *id, const char *password, user *logged_user, int *is_logged_in) {
+int handle_login(connection conn, struct addrinfo *res, const char *peerport, const char *id, const char *password, user *logged_user, int *is_logged_in) {
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -21,7 +21,7 @@ int handle_login(connection conn, struct addrinfo *res, int peerport, const char
 
     if (!verify_uid(id) || !verify_password(password)) return 1;
 
-    snprintf(buffer, sizeof(buffer), "LIN %s %s %d\n", id, password, peerport);
+    snprintf(buffer, sizeof(buffer), "LIN %s %s %s\n", id, password, peerport);
     if (sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
     conn.addrlen = sizeof(conn.addr);
@@ -378,7 +378,10 @@ int read_list_versions(int tcp_fd) {
     return 0;
 }
 
-int where_command(connection conn, struct addrinfo *res, const char *filename, const char *user_uid, char *user_ip, char *user_port,user logged_user, int is_logged_in) {
+int where_command(connection conn, struct addrinfo *res,
+     const char *filename, const char *user_uid, char *user_ip,
+     char *user_port, user logged_user, int is_logged_in) {
+    
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -466,18 +469,19 @@ int download_file(int tcp_fd, const char *filename){
     return 0;
 }
 
-int get_file(const char *filename, char *user_ip, char *user_port) {
+int get_file(const char *filename, const char *user_ip, const char *user_port) {
     char message[MAX_BUFFER];
     char buffer[MAX_BUFFER];
     int tcp_fd;
     int n;
 
     if(*user_ip == '\0') {
-        printf("run the command 'where' first\n");
+        //printf("run the command 'where' first, followed by the filename and user ID of the respective file\nwhere <filename> <user_id>\nthen run the command 'get' followed by the filename\nget <filename>\n");
+        printf("run the command 'where <filename> <user_id>' first, with the user ID of the respective file\nthen run the command 'get <filename>'\n");
         return 1;
     }
 
-    if(!verify_filename(filename) || !verify_port(atoi(user_port))) return 1;
+    if(!verify_filename(filename)) return 1;
 
     if ((tcp_fd = server_connect_TCP(user_ip, user_port)) == -1) {
         printf("error connecting to peer\n");

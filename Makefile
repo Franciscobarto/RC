@@ -3,10 +3,10 @@ CC = gcc
 CFLAGS = -Wall -Wextra -g
 
 # Target Executable Name
-TARGET = projeto
+TARGET = user
 
 # Source Files
-SRCS = projeto.c parser.c commands.c utils.c connections.c estruturas.c
+SRCS = user.c parser.c commands.c utils.c connections.c estruturas.c
 
 # Object Files (automatically derived from source files)
 OBJS = $(SRCS:.c=.o)
