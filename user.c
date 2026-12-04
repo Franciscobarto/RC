@@ -69,15 +69,16 @@ int main(int argc, char *argv[]){
     if (get_flags(argc, argv, peerport, ip, port) != 0) return 1;
 
     int tcp_fd = peer_server_TCP(peerport);
-
-    connection conn;
+    if (tcp_fd == -1) return 1;
+    
     struct addrinfo *res;
 
-    server_connect_UDP(&conn, &res, ip, port);
+    int fd = server_connect_UDP(&res, ip, port);
+    if (fd == -1) return 1;
 
-    read_command(conn, res, peerport, ip, port, tcp_fd);
+    read_command(&fd, res, peerport, ip, port, tcp_fd);
     
     freeaddrinfo(res);
-    close(conn.fd);
+    close(fd);
     return 0;
 }

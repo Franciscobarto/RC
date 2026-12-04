@@ -8,7 +8,7 @@
 
 
 
-void read_command(connection conn, struct addrinfo *res, 
+void read_command(int *fd, struct addrinfo *res, 
      const char *peerport, const char *ip, 
      const char *port, int tcp_fd){
         
@@ -66,29 +66,29 @@ void read_command(connection conn, struct addrinfo *res,
                 printf("invalid command or arguments\n");
 
             } else if (strcmp(command, "login") == 0 && args == 3) {
-                handle_login(conn, res, peerport, arg1, arg2, &logged_user, &is_logged_in);
+                handle_login(fd, res, peerport, arg1, arg2, &logged_user, &is_logged_in);
 
             } else if (strcmp(command, "logout") == 0 && args == 1) {
-                handle_logout(conn, res, logged_user, &is_logged_in);
+                handle_logout(fd, res, logged_user, &is_logged_in);
 
             } else if (strcmp(command, "unregister") == 0 && args == 1) {
-                handle_unregister(conn, res, logged_user, &is_logged_in);
+                handle_unregister(fd, res, logged_user, &is_logged_in);
 
             } else if (strcmp(command, "publish") == 0 && args == 3) {
-                publish_resource(conn, res, logged_user, &is_logged_in, arg1, arg2);
+                publish_resource(fd, res, logged_user, &is_logged_in, arg1, arg2);
 
             } else if (strcmp(command, "remove") == 0 && args == 2) {
-                remove_resource(conn, res, logged_user, &is_logged_in, arg1);
+                remove_resource(fd, res, logged_user, &is_logged_in, arg1);
 
             } else if (strcmp(command, "list") == 0 && args == 1) {
-                list_files(conn, res);
+                list_files(fd, res);
 
             } else if (strcmp(command, "versions") == 0 && args == 2) {
                 list_versions(ip, port, arg1);
 
             } else if (strcmp(command, "where") == 0 && args == 3) {
                 user_ip[0] = '\0';
-                where_command(conn, res, arg1, arg2, user_ip, user_port, logged_user, is_logged_in);
+                where_command(fd, res, arg1, arg2, user_ip, user_port, logged_user, is_logged_in);
 
             } else if (strcmp(command, "get") == 0 && args == 2) {
                 get_file(arg1, user_ip, user_port);

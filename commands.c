@@ -10,7 +10,10 @@
 
 int server_connect_TCP(const char *ip, const char *port);
 
-int handle_login(connection conn, struct addrinfo *res, const char *peerport, const char *id, const char *password, user *logged_user, int *is_logged_in) {
+int handle_login(int *fd, struct addrinfo *res, 
+     const char *peerport, const char *id, const char *password, 
+     user *logged_user, int *is_logged_in) {
+
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -22,10 +25,9 @@ int handle_login(connection conn, struct addrinfo *res, const char *peerport, co
     if (!verify_uid(id) || !verify_password(password)) return 1;
 
     snprintf(buffer, sizeof(buffer), "LIN %s %s %s\n", id, password, peerport);
-    if (sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if (sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if (n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("didn't receive a server response. try again\n");
@@ -61,7 +63,7 @@ int handle_login(connection conn, struct addrinfo *res, const char *peerport, co
     return 0;
 }
 
-int handle_logout(connection conn, struct addrinfo *res, user logged_user, int *is_logged_in) {
+int handle_logout(int *fd, struct addrinfo *res, user logged_user, int *is_logged_in) {
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -71,10 +73,9 @@ int handle_logout(connection conn, struct addrinfo *res, user logged_user, int *
     }
 
     snprintf(buffer, sizeof(buffer), "LOU %s %s\n", get_id(&logged_user), get_password(&logged_user));
-    if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if(sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if (n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");
@@ -104,7 +105,7 @@ int handle_logout(connection conn, struct addrinfo *res, user logged_user, int *
     return 0; 
 }
 
-int handle_unregister(connection conn, struct addrinfo *res, user logged_user, int *is_logged_in) {
+int handle_unregister(int *fd, struct addrinfo *res, user logged_user, int *is_logged_in) {
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -114,10 +115,9 @@ int handle_unregister(connection conn, struct addrinfo *res, user logged_user, i
     }
 
     snprintf(buffer, sizeof(buffer), "UNR %s %s\n", get_id(&logged_user), get_password(&logged_user));
-    if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if(sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if(n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");
@@ -147,7 +147,7 @@ int handle_unregister(connection conn, struct addrinfo *res, user logged_user, i
     return 0; 
 }
 
-int publish_resource(connection conn, struct addrinfo *res, user logged_user, int *is_logged_in, const char *filename, const char *label){
+int publish_resource(int *fd, struct addrinfo *res, user logged_user, int *is_logged_in, const char *filename, const char *label){
     char buffer[MAX_BUFFER];
     ssize_t n;
     struct stat file_stat;
@@ -166,10 +166,9 @@ int publish_resource(connection conn, struct addrinfo *res, user logged_user, in
 
     long f_size = file_stat.st_size;
     snprintf(buffer, sizeof(buffer), "PUB %s %s %s %ld %s\n", get_id(&logged_user), get_password(&logged_user), filename, f_size, label);
-    if (sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if (sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if(n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");
@@ -200,7 +199,7 @@ int publish_resource(connection conn, struct addrinfo *res, user logged_user, in
     return 0; 
 }
 
-int remove_resource(connection conn, struct addrinfo *res, user logged_user, int *is_logged_in, const char *filename){
+int remove_resource(int *fd, struct addrinfo *res, user logged_user, int *is_logged_in, const char *filename){
     char buffer[MAX_BUFFER];
     ssize_t n;
 
@@ -212,10 +211,9 @@ int remove_resource(connection conn, struct addrinfo *res, user logged_user, int
     if (!verify_filename(filename)) return 1;
 
     snprintf(buffer, sizeof(buffer), "REM %s %s %s\n", get_id(&logged_user), get_password(&logged_user), filename);
-    if (sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if (sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if(n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");
@@ -246,16 +244,15 @@ int remove_resource(connection conn, struct addrinfo *res, user logged_user, int
     return 0; 
 }
 
-int list_files(connection conn, struct addrinfo *res){
+int list_files(int *fd, struct addrinfo *res){
     char buffer[LIST_BUFFER];
     ssize_t n;
 
     snprintf(buffer, sizeof(buffer), "LST\n");
 
-    if (sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if (sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if(n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");
@@ -298,6 +295,7 @@ int list_versions(const char *ip, const char *port, const char *filename) {
     if(!verify_filename(filename)) return 1;
 
     int tcp_fd = server_connect_TCP(ip, port);
+    if (tcp_fd == -1) return 1;
 
     snprintf(message, sizeof(message), "VRS %s\n", filename);
     write(tcp_fd, message, strlen(message));
@@ -378,7 +376,7 @@ int read_list_versions(int tcp_fd) {
     return 0;
 }
 
-int where_command(connection conn, struct addrinfo *res,
+int where_command(int *fd, struct addrinfo *res,
      const char *filename, const char *user_uid, char *user_ip,
      char *user_port, user logged_user, int is_logged_in) {
     
@@ -393,10 +391,9 @@ int where_command(connection conn, struct addrinfo *res,
     }
 
     snprintf(buffer, sizeof(buffer), "WHR %s %s\n", filename, user_uid);
-    if(sendto(conn.fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
+    if(sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
-    conn.addrlen = sizeof(conn.addr);
-    n = recvfrom(conn.fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&conn.addr, &conn.addrlen);
+    n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);
     if (n == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             printf("timeout waiting for server response\n");

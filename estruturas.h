@@ -20,12 +20,6 @@
 extern sig_atomic_t keep_running;
 
 typedef struct {
-    int fd;
-    struct sockaddr_in addr;
-    socklen_t addrlen;
-} connection;
-
-typedef struct {
     char uid[MAX_UID];
     char password[MAX_PASSWORD];
 } user;

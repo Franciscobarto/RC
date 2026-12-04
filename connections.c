@@ -2,47 +2,67 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <unistd.h> 
 
-int server_connect_UDP(connection *conn, struct addrinfo **res, const char *ip, const char *port) {
+int server_connect_UDP(struct addrinfo **res, 
+     const char *ip, const char *port) {
+
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) {
+        perror("socket creation failed");
+        return -1;
+    };
+
     struct addrinfo hints;
-    struct timeval tv;
-    tv.tv_sec = 5;
-    tv.tv_usec = 0; 
-
-    conn->fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (conn->fd ==-1) exit(1);
-
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_DGRAM;
 
-    if (getaddrinfo(ip, port, &hints, res) != 0) exit(1);
-
-    if (setsockopt(conn->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0) {
-        perror("setsockopt failed");
+    if (getaddrinfo(ip, port, &hints, res) != 0) {
+        perror("getaddrinfo failed");
+        close(fd);
+        return -1;
     }
 
-    return 0;
+    struct timeval tv = {
+        .tv_sec = 5,
+        .tv_usec = 0
+    };
+
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0) {
+        perror("setsockopt failed");
+        close(fd);
+        freeaddrinfo(*res);
+        return -1;
+    }
+
+    return fd;
 }
 
 int server_connect_TCP(const char *ip, const char *port){
-    int fd, errcode;
+    int fd;
     struct addrinfo hints, *res;
-    ssize_t n;
 
     fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == -1) return -1;
+    if (fd == -1){
+        perror("socket creation failed");
+        return -1;
+    }
 
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
 
-    errcode = getaddrinfo(ip, port, &hints, &res);
-    if(errcode != 0) return -1;
+    if (getaddrinfo(ip, port, &hints, &res) != 0) {
+        perror("getaddrinfo failed");
+        close(fd);
+        return -1;
+    }
 
-    n = connect(fd, res->ai_addr, res->ai_addrlen);
-    if(n == -1) {
+    if (connect(fd, res->ai_addr, res->ai_addrlen) == -1) {
+        perror("connect failed");
         freeaddrinfo(res);
+        close(fd);
         return -1;
     }
     
@@ -51,26 +71,37 @@ int server_connect_TCP(const char *ip, const char *port){
 }
 
 int peer_server_TCP(const char *peerport){
-    int fd, errcode;
+    int fd;
     struct addrinfo hints, *res;
-    ssize_t n;
 
     fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == -1) exit(1);
+    if (fd == -1) {
+        perror("socket creation failed");
+        return -1;
+    }
 
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
-    errcode = getaddrinfo(NULL, peerport, &hints, &res);
-    if(errcode != 0) exit(1);
+    if (getaddrinfo(NULL, peerport, &hints, &res) != 0) {
+        perror("getaddrinfo failed");
+        close(fd);
+        return -1;
+    }
 
-    n = bind(fd, res->ai_addr, res->ai_addrlen);
-    if (n == - 1) exit(1);
+    if (bind(fd, res->ai_addr, res->ai_addrlen) == -1) {
+        perror("bind failed");
+        close(fd);
+        freeaddrinfo(res);
+        return -1;
+    }
 
     if(listen(fd, 5) == -1) {
+        perror("listen failed");
         freeaddrinfo(res);
-        exit(1);
+        close(fd);
+        return -1;
     }
 
     freeaddrinfo(res);
