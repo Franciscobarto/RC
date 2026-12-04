@@ -487,7 +487,7 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
     }
 
     snprintf(message, sizeof(message), "GET %s\n", filename);
-    if(write(tcp_fd, message, strlen(message)) == -1){
+    if(write_all(tcp_fd, message, strlen(message)) == -1){
         close(tcp_fd);
         return 1;
     }
@@ -502,6 +502,7 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
     int result = 1;
 
     if(sscanf(buffer, "RGT %s", status) != 1){
+        close(tcp_fd);
         printf("unexpected server response\n");
         return 1;
     }
@@ -512,7 +513,7 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
         printf("file not found on the peer\n");
     } else {
         printf("unexpected server response\n");
-    }
+    } 
 
     close(tcp_fd);
     return result;
@@ -536,10 +537,11 @@ void handle_peer_request(int tcp_fd){
     }
 
     char filename[128];
+    char extra[2];
 
-    if(sscanf(buffer, "GET %s", filename) == 1){
+    if(sscanf(buffer, "GET %s %s", filename, extra) == 1){
         if(!verify_filename(filename)){   
-            write_all(client_fd, "RGT NOK\n", 8);
+            write_all(client_fd, "RGT  ERR\n", 8);
             close(client_fd);
             return;
         }
@@ -564,9 +566,12 @@ void handle_peer_request(int tcp_fd){
                         break;
                     }
                 }
+                write_all(client_fd, "\n", 1);
             }
             fclose(fp);
         }
+    } else {
+        write_all(client_fd, "RGT ERR\n", 8);
     }
     close(client_fd);
 }
