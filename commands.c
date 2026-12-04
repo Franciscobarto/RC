@@ -470,7 +470,6 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
     int tcp_fd;
 
     if(*user_ip == '\0') {
-        //printf("run the command 'where' first, followed by the filename and user ID of the respective file\nwhere <filename> <user_id>\nthen run the command 'get' followed by the filename\nget <filename>\n");
         printf("run the command 'where <filename> <user_id>' first, with the user ID of the respective file\nthen run the command 'get <filename>'\n");
         return 1;
     }

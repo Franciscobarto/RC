@@ -30,11 +30,7 @@ void read_command(int *fd, struct addrinfo *res,
         FD_SET(STDIN_FILENO, &readfd);
         FD_SET(tcp_fd, &readfd);
 
-        //struct timeval timeout;
-        //timeout.tv_sec = 3;
-        //timeout.tv_usec = 0;
-
-        if(select(max_fd + 1, &readfd, NULL, NULL, NULL) < 0){  //ultimo argumento pode ser timeout
+        if(select(max_fd + 1, &readfd, NULL, NULL, NULL) < 0){  
             if (!keep_running) break;
             perror("select error");
             break;
