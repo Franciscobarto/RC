@@ -1,8 +1,8 @@
 commands.o
 estruturas.o
 parser.o
-projeto
-projeto.o
 utils.o
 connections.o
 barreiro.txt
+user
+user.o

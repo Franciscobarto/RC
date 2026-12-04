@@ -1,11 +1,6 @@
 #include "parser.h"
 #include "commands.h"   
 #include "utils.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-#include <unistd.h>
-
 
 
 void read_command(int *fd, struct addrinfo *res, 

@@ -1,12 +1,7 @@
 #include "commands.h"
 #include "utils.h"      
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 #include <sys/socket.h>
 #include <errno.h>
-#include <sys/stat.h>   
 
 int server_connect_TCP(const char *ip, const char *port);
 
@@ -164,8 +159,9 @@ int publish_resource(int *fd, struct addrinfo *res, user logged_user, int *is_lo
         return 0;
     }
 
-    long f_size = file_stat.st_size;
-    snprintf(buffer, sizeof(buffer), "PUB %s %s %s %ld %s\n", get_id(&logged_user), get_password(&logged_user), filename, f_size, label);
+    int f_size = file_size(&file_stat);
+    if (f_size == -1) return 1;
+    snprintf(buffer, sizeof(buffer), "PUB %s %s %s %d %s\n", get_id(&logged_user), get_password(&logged_user), filename, f_size, label);
     if (sendto(*fd, buffer, strlen(buffer), 0, res->ai_addr, res->ai_addrlen) == -1) exit(1);
 
     n = recvfrom(*fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)res->ai_addr, &res->ai_addrlen);

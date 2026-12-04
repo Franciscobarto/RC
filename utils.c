@@ -79,6 +79,21 @@ int verify_label(const char *label){
     return 1;
 }
 
+int file_size(struct stat *file_stat) {
+  
+    long f_size = file_stat->st_size;
+    if (f_size < 0) {
+        perror("ftell failed");
+        return -1;
+    }
+    if (f_size > 10000000) {
+        printf("file size exceeds maximum limit\n");
+        return -1;
+    }
+
+    return (int)f_size;
+}
+
 int write_all(int fd, const void *buf, size_t len) {
     const char *ptr = (const char *)buf;
     size_t total = 0;
