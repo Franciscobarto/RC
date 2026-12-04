@@ -88,6 +88,32 @@ int write_all(int fd, const void *buf, size_t len) {
         if (n <= 0) return -1;
         total += n;
     }
-    
+
     return 0;
+}
+
+int read_all(int fd, void *buffer, size_t len) {
+    char *ptr = buffer;
+    size_t total = 0;
+
+    while (total < len) {
+        ssize_t n = read(fd, ptr + total, len - total);
+        if (n <= 0) return -1;
+        total += n;
+    }
+    return 0;
+}
+
+int read_until(int fd, char *buffer, size_t max_len, char delim) {
+    size_t idx = 0;
+    char c;
+
+    while (idx < max_len - 1) {
+        ssize_t n = read(fd, &c, 1);
+        if (n <= 0) return -1;
+        if (c == delim) break;
+        buffer[idx++] = c;
+    }
+    buffer[idx] = '\0';
+    return (int)idx;
 }

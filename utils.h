@@ -15,5 +15,7 @@ int verify_password(const char *password) ;
 int verify_filename(const char *filename);
 int verify_label(const char *label);
 int write_all(int fd, const void *buf, size_t len);
+int read_all(int fd, void *buffer, size_t len);
+int read_until(int fd, char *buffer, size_t max_len, char delim);
 
 #endif

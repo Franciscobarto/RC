@@ -311,9 +311,11 @@ int read_list_versions(int tcp_fd) {
     char c;
     int n;
 
-    n = read(tcp_fd, buffer, 7);
-    if (n == -1) return 1; 
-    buffer[n] = '\0';
+    if (read_all(tcp_fd, buffer, 7) == -1) {
+        close(tcp_fd);
+        return 1;
+    }
+    buffer[7] = '\0';
 
     char status[4];
 
@@ -470,7 +472,6 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
     char message[MAX_BUFFER];
     char buffer[MAX_BUFFER];
     int tcp_fd;
-    int n;
 
     if(*user_ip == '\0') {
         //printf("run the command 'where' first, followed by the filename and user ID of the respective file\nwhere <filename> <user_id>\nthen run the command 'get' followed by the filename\nget <filename>\n");
@@ -491,12 +492,11 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
         return 1;
     }
 
-    n = read(tcp_fd, buffer, 7);
-    if(n <= 0) {
+    if (read_all(tcp_fd, buffer, 7) == -1) {
         close(tcp_fd);
         return 1;
     }
-    buffer[n] = '\0';
+    buffer[7] = '\0';
 
     char status[4];
     int result = 1;
@@ -519,7 +519,7 @@ int get_file(const char *filename, const char *user_ip, const char *user_port) {
 }
 
 
-void handle_peer_request(int tcp_fd){   //ns se é o sitio mais correot pra por esta função
+void handle_peer_request(int tcp_fd){   
     struct sockaddr_in client_addr;
     socklen_t addrlen = sizeof(client_addr);
     char buffer[MAX_BUFFER];
@@ -530,18 +530,15 @@ void handle_peer_request(int tcp_fd){   //ns se é o sitio mais correot pra por 
         return;
     }
 
-    ssize_t n = read(client_fd, buffer, sizeof(buffer) - 1);  //pode se ler assim ou convem ler 1 por 1
-    if (n <= 0){
-        if(n != 0) perror("read client");
+    if (read_until(client_fd, buffer, sizeof(buffer), '\n') == -1) {
         close(client_fd);
         return;
     }
-    buffer[n] = '\0';
 
     char filename[128];
 
     if(sscanf(buffer, "GET %s", filename) == 1){
-        if(!verify_filename(filename)){   //esta verificação porbably devia ser feita antes
+        if(!verify_filename(filename)){   
             write_all(client_fd, "RGT NOK\n", 8);
             close(client_fd);
             return;
@@ -551,6 +548,7 @@ void handle_peer_request(int tcp_fd){   //ns se é o sitio mais correot pra por 
 
         if(fp == NULL){
             write_all(client_fd, "RGT NOK\n", 8);
+            perror("couldnt transfer");
         } else {
             fseek(fp, 0, SEEK_END);
             long file_size = ftell(fp);
